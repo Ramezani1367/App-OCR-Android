@@ -18,6 +18,8 @@ android {
 
     buildTypes {
         release {
+            // امضا با کلید دیباگ تا APK قابل نصب روی گوشی باشد (برای Play Store مناسب نیست)
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
