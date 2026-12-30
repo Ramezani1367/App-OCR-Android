@@ -201,7 +201,7 @@ private fun ResultOverlay(result: OcrResult, onDismiss: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                     }
                     Text(
-                        text = "${result.engineName} · ${com.persianocr.manager.util.Format.faDigits(result.elapsedMs)} میلی‌ثانیه",
+                        text = "${result.engineName} · ${com.persianocr.manager.util.Format.faDigits(result.elapsedMs.toString())} میلی‌ثانیه",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -132,7 +132,7 @@ fun HomeScreen(vm: OcrViewModel, onOpenSettings: () -> Unit) {
         Spacer(Modifier.height(18.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HomeAction("دوربین", Icons.Rounded.CameraAlt, Modifier.weight(1f)) { cameraLauncher.launch(Unit) }
+            HomeAction("دوربین", Icons.Rounded.CameraAlt, Modifier.weight(1f)) { cameraLauncher.launch(null) }
             HomeAction("گالری", Icons.Rounded.PhotoLibrary, Modifier.weight(1f)) { galleryLauncher.launch("image/*") }
             HomeAction("PDF", Icons.Rounded.PictureAsPdf, Modifier.weight(1f)) { pdfLauncher.launch("application/pdf") }
         }

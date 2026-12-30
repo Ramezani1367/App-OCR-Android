@@ -41,7 +41,7 @@ class TesseractEngine(
         }
         return try {
             tess.setImage(bitmap)
-            val text = tess.utf8Text ?: ""
+            val text = tess.getUTF8Text() ?: ""
             val confidence = tess.meanConfidence()
             OcrResult(
                 text = text.trim(),
