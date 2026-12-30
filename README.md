@@ -43,7 +43,7 @@
 
 ### با GitHub Actions (پیشنهادی)
 
-این مخزن یک workflow آماده دارد (`.github/workflows/build.yml`). با هر push به شاخهٔ `main`
+این مخزن یک workflow آماده دارد (`.github/workflows/main.yml`). با هر push به شاخهٔ `main`
 یک APK ساخته و در بخش **Actions → Build APK → Artifacts** به‌عنوان `app-release` قابل دانلود است.
 
 خروجی: `app/build/outputs/apk/release/app-release.apk`

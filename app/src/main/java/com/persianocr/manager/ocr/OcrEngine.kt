@@ -17,8 +17,8 @@ interface OcrEngine {
     /** آیا مدل این موتور نصب شده است؟ */
     fun isReady(): Boolean
 
-    /** اجرای OCR روی یک تصویر */
-    fun recognize(bitmap: Bitmap): OcrResult
+    /** اجرای OCR روی یک تصویر؛ language یکی از fa | fa+en | en است */
+    fun recognize(bitmap: Bitmap, language: String): OcrResult
 
     fun close() {}
 }
