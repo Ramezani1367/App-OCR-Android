@@ -85,26 +85,29 @@ class KetabEngine(
             val ortEnv = env
                 ?: return OcrSupport.failure(displayName, start, "موتور آماده نشد")
 
-            val crops = LineSplitter.splitWithBounds(bitmap)
-            if (crops.isEmpty()) {
-                return OcrResult("", null, displayName, System.currentTimeMillis() - start)
+            val lines = LineSplitter.splitWithBounds(bitmap)
+            if (lines.isEmpty()) {
+                return OcrSupport.failure(
+                    displayName, start,
+                    "هیچ خط متنی در تصویر پیدا نشد؛ عکس واضح‌تر یا با کنتراست بیشتر امتحان کنید"
+                )
             }
 
+            // هر خط یک تکه است؛ شکستن خط‌های بلند باعث خطای بیشتر در فاصله‌ها شد
+            val chunks: List<Pair<Int, LineCrop>> = lines.mapIndexed { index, line -> index to line }
+            val count = chunks.size
+
             val lineHeight = 48
-            val maxWidth = 2048
-            // عرض هر خط متناسب با ارتفاع ۴۸ محاسبه می‌شود تا نسبت ابعاد حفظ شود
-            val scaledWidths = crops.map { crop ->
-                (crop.bitmap.width * lineHeight / crop.bitmap.height.coerceAtLeast(1))
-                    .coerceIn(4, maxWidth)
+            val scaledWidths = chunks.map { (_, crop) ->
+                (crop.bitmap.width * lineHeight / crop.bitmap.height.coerceAtLeast(1)).coerceIn(4, 4096)
             }
             val width = scaledWidths.max()
             val paddedWidth = ((width + 3) / 4) * 4
-            val count = crops.size
 
             val imageData = FloatArray(count * lineHeight * paddedWidth)
             val widths = LongArray(count)
 
-            crops.forEachIndexed { index, crop ->
+            chunks.forEachIndexed { index, (_, crop) ->
                 widths[index] = scaledWidths[index].toLong()
                 val scaled = Bitmap.createScaledBitmap(crop.bitmap, scaledWidths[index], lineHeight, true)
                 val pixels = IntArray(scaled.width * lineHeight)
@@ -128,11 +131,13 @@ class KetabEngine(
                 LongBuffer.wrap(widths),
                 longArrayOf(count.toLong())
             )
-            result = ortSession.run(mapOf("image" to imageTensor, "widths" to widthTensor))
+            val inputs = mapOf("image" to imageTensor, "widths" to widthTensor)
+            result = ortSession.run(inputs)
 
-            val logprobs = result?.get("logprobs") as? OnnxTensor
+            // نکته: Result.get(نام) مقدار Optional برمی‌گرداند، پس باید باز شود
+            val logprobs = result.get("logprobs").orElse(null) as? OnnxTensor
                 ?: return OcrSupport.failure(displayName, start, "خروجی «logprobs» مدل خوانده نشد")
-            val lengths = result?.get("lengths") as? OnnxTensor
+            val lengths = result.get("lengths").orElse(null) as? OnnxTensor
                 ?: return OcrSupport.failure(displayName, start, "خروجی «lengths» مدل خوانده نشد")
 
             val shape = logprobs.info.shape
@@ -142,28 +147,35 @@ class KetabEngine(
             val lengthBuffer = lengths.longBuffer
             val letters = alphabet
 
-            val texts = ArrayList<String>(count)
-            val confidences = ArrayList<Int?>(count)
+            // متن هر تکه (ترتیب بصری چپ‌به‌راست) و اطمینان آن
+            val chunkTexts = ArrayList<String>(count)
+            val chunkConfidences = ArrayList<Int?>(count)
             for (i in 0 until count) {
                 val steps = min(timeSteps, lengthBuffer.get(i).toInt())
                 val (text, confidence) = OcrSupport.ctcGreedy(
                     logprobBuffer, i, steps, timeSteps, classes
                 ) { cls -> letters.getOrNull(cls - 1) }
-                texts.add(text.trim())
-                confidences.add(confidence)
+                chunkTexts.add(OcrSupport.visualToLogical(text))
+                chunkConfidences.add(confidence)
             }
 
-            val lines = crops.mapIndexedNotNull { i, crop ->
-                if (texts[i].isEmpty()) null else OcrLine(crop.box, texts[i], confidences[i])
+            // تکه‌های هر خط را از راست به چپ کنار هم می‌گذاریم
+            val ocrLines = lines.mapIndexedNotNull { lineIndex, line ->
+                val members = chunks.indices.filter { chunks[it].first == lineIndex }
+                val text = members.reversed().joinToString("") { chunkTexts[it] }.trim()
+                if (text.isEmpty()) return@mapIndexedNotNull null
+                val conf = members.mapNotNull { chunkConfidences[it] }
+                OcrLine(line.box, text, if (conf.isEmpty()) null else conf.average().roundToInt())
             }
-            val known = confidences.filterNotNull()
+            val known = ocrLines.mapNotNull { it.confidence }
 
             OcrResult(
-                text = lines.joinToString("\n") { it.text },
+                text = ocrLines.joinToString("\n") { it.text },
                 confidence = if (known.isEmpty()) null else known.average().roundToInt(),
                 engineName = displayName,
                 elapsedMs = System.currentTimeMillis() - start,
-                lines = lines
+                error = if (ocrLines.isEmpty()) "مدل متنی در تصویر تشخیص نداد" else null,
+                lines = ocrLines
             )
         } catch (e: Throwable) {
             OcrSupport.failure(displayName, start, OcrSupport.explain(e))

@@ -1,7 +1,6 @@
 package com.persianocr.manager.data
 
 import android.content.Context
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -28,8 +27,6 @@ data class AppSettings(
     val language: String = "fa",
     val tesseractVariant: String = "fast",
     val preset: String = "",
-    val autoUpdate: Boolean = true,
-    val autoClean: Boolean = true,
     val theme: String = "system"
 )
 
@@ -40,8 +37,6 @@ class SettingsRepository(private val context: Context) {
         val LANGUAGE = stringPreferencesKey("language")
         val VARIANT = stringPreferencesKey("tesseract_variant")
         val PRESET = stringPreferencesKey("preset")
-        val AUTO_UPDATE = booleanPreferencesKey("auto_update")
-        val AUTO_CLEAN = booleanPreferencesKey("auto_clean")
         val THEME = stringPreferencesKey("theme")
     }
 
@@ -55,8 +50,6 @@ class SettingsRepository(private val context: Context) {
                 language = p[Keys.LANGUAGE] ?: "fa",
                 tesseractVariant = p[Keys.VARIANT] ?: "fast",
                 preset = p[Keys.PRESET] ?: "",
-                autoUpdate = p[Keys.AUTO_UPDATE] ?: true,
-                autoClean = p[Keys.AUTO_CLEAN] ?: true,
                 theme = p[Keys.THEME] ?: "system"
             )
         }
@@ -79,7 +72,5 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setVariant(value: String) = context.dataStore.edit { it[Keys.VARIANT] = value }
-    suspend fun setAutoUpdate(value: Boolean) = context.dataStore.edit { it[Keys.AUTO_UPDATE] = value }
-    suspend fun setAutoClean(value: Boolean) = context.dataStore.edit { it[Keys.AUTO_CLEAN] = value }
     suspend fun setTheme(value: String) = context.dataStore.edit { it[Keys.THEME] = value }
 }

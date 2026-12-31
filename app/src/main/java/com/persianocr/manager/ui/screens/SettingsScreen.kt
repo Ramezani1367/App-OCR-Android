@@ -104,23 +104,6 @@ fun SettingsScreen(vm: OcrViewModel) {
             }
         }
 
-        SectionHeader(title = "مدیریت مدل‌ها")
-        AppCard {
-            Column {
-                SettingsSwitch(
-                    title = "به‌روزرسانی خودکار مدل‌ها",
-                    checked = settings.autoUpdate,
-                    onChange = { vm.setAutoUpdate(it) }
-                )
-                ThinLine()
-                SettingsSwitch(
-                    title = "حذف نسخهٔ قدیمی پس از به‌روزرسانی",
-                    checked = settings.autoClean,
-                    onChange = { vm.setAutoClean(it) }
-                )
-            }
-        }
-
         SectionHeader(title = "ظاهر")
         AppCard {
             SettingsSwitch(
@@ -133,7 +116,7 @@ fun SettingsScreen(vm: OcrViewModel) {
         SectionHeader(title = "درباره")
         AppCard {
             Column {
-                InfoRow(label = "نسخهٔ اپ", value = "۰٫۱٫۰")
+                InfoRow(label = "نسخهٔ اپ", value = "۱٫۰٫۰")
             }
         }
         Spacer(Modifier.height(16.dp))

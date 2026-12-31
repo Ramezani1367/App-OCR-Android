@@ -57,6 +57,21 @@ object OcrSupport {
     fun notInstalled(engineName: String) =
         "مدل «$engineName» نصب نیست. از بخش مدل‌ها دریافت کنید"
 
+    private const val LTR_CHARS = "0-9\u06F0-\u06F9A-Za-z"
+    private val LTR_START = Regex("[$LTR_CHARS]")
+    private val VISUAL_TOKEN = Regex("[$LTR_CHARS]+(?:[.,/:%\\-][$LTR_CHARS]+)*|[^$LTR_CHARS]+")
+
+    /**
+     * مدل‌های PP-OCR و Ketab متن را به ترتیب بصری (چپ‌به‌راست) برمی‌گردانند.
+     * بخش‌های فارسی برعکس می‌شوند، ولی عدد و متن انگلیسی ترتیب اصلی خود را حفظ می‌کنند.
+     */
+    fun visualToLogical(visual: String): String {
+        val tokens = VISUAL_TOKEN.findAll(visual).map { it.value }.toList().reversed()
+        return tokens.joinToString("") { token ->
+            if (LTR_START.containsMatchIn(token.take(1))) token else token.reversed()
+        }
+    }
+
     /**
      * دیکدینگ حریصانهٔ CTC برای یک خط.
      * کلاس ۰ blank است؛ charOf کلاس‌های ۱ به بالا را به نویسه تبدیل می‌کند.

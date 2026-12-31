@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -48,6 +49,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.persianocr.manager.ocr.OcrResult
+import com.persianocr.manager.ocr.CompareRanking
+import com.persianocr.manager.ocr.ComparisonSummary
+import com.persianocr.manager.ui.components.AppBadge
+import com.persianocr.manager.ui.components.AppCard
+import com.persianocr.manager.ui.components.BadgeKind
+import androidx.compose.ui.text.style.TextOverflow
 import com.persianocr.manager.ocr.OcrViewModel
 import com.persianocr.manager.ui.screens.HomeScreen
 import com.persianocr.manager.util.OcrText
@@ -55,12 +62,18 @@ import com.persianocr.manager.ui.screens.ModelsScreen
 import com.persianocr.manager.ui.screens.SettingsScreen
 import com.persianocr.manager.ui.theme.PersianOcrTheme
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 
 @Composable
 fun AppRoot(vm: OcrViewModel = viewModel()) {
     val settings by vm.settings.collectAsState()
     val result by vm.result.collectAsState()
     val toast by vm.toast.collectAsState()
+    val comparison by vm.comparison.collectAsState()
+    val comparing by vm.comparing.collectAsState()
 
     val dark = when (settings.theme) {
         "dark" -> true
@@ -91,6 +104,15 @@ fun AppRoot(vm: OcrViewModel = viewModel()) {
 
             result?.let { current ->
                 ResultOverlay(result = current, onDismiss = { vm.clearResult() })
+            }
+
+            if (comparing || comparison.isNotEmpty()) {
+                ComparisonOverlay(
+                    vm = vm,
+                    results = comparison,
+                    running = comparing,
+                    total = vm.comparisonEngineCount
+                )
             }
 
             toast?.let { message ->
@@ -166,6 +188,7 @@ private fun ResultOverlay(result: OcrResult, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 620.dp)
                 .pointerInput(Unit) {
                     detectTapGestures { }
                 }
@@ -173,6 +196,8 @@ private fun ResultOverlay(result: OcrResult, onDismiss: () -> Unit) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(18.dp)
             ) {
                 Box(
@@ -187,9 +212,10 @@ private fun ResultOverlay(result: OcrResult, onDismiss: () -> Unit) {
                 Text("متن استخراج‌شده", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = OcrText.normalize(result.text).ifEmpty { "متنی یافت نشد" },
+                    text = result.error ?: OcrText.normalize(result.text).ifEmpty { "متنی یافت نشد" },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (result.error != null) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -230,4 +256,151 @@ private fun shareText(context: Context, text: String) {
         putExtra(Intent.EXTRA_TEXT, text)
     }
     context.startActivity(Intent.createChooser(intent, "اشتراک‌گذاری متن"))
+}
+
+@Composable
+private fun ComparisonOverlay(
+    vm: OcrViewModel,
+    results: List<OcrResult>,
+    running: Boolean,
+    total: Int
+) {
+    val clipboard = LocalClipboardManager.current
+    val summary = remember(results) { CompareRanking.summarize(results) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .pointerInput(running) {
+                detectTapGestures { if (!running) vm.clearComparison() }
+            },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Surface(
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.9f)
+                .pointerInput(Unit) {
+                    detectTapGestures { }
+                }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(18.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(44.dp)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(MaterialTheme.colorScheme.outline)
+                        .align(Alignment.CenterHorizontally)
+                )
+                Spacer(Modifier.height(14.dp))
+                Text("مقایسهٔ موتورها", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = if (running) {
+                        "در حال اجرا: ${com.persianocr.manager.util.Format.faDigits(results.size.toString())} از ${com.persianocr.manager.util.Format.faDigits(total.toString())}"
+                    } else {
+                        "اطمینان هر موتور با روش خودش حساب می‌شود؛ متن‌ها را خودتان بسنجید."
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    results.forEach { r ->
+                        CompareCard(
+                            result = r,
+                            summary = summary,
+                            onCopy = {
+                                clipboard.setText(AnnotatedString(OcrText.forShare(r.text)))
+                            },
+                            onSave = { vm.saveToHistory(r.text, r.engineName) }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { vm.clearComparison() },
+                    enabled = !running,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("بستن")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompareCard(
+    result: OcrResult,
+    summary: ComparisonSummary,
+    onCopy: () -> Unit,
+    onSave: () -> Unit
+) {
+    val failed = result.error != null || result.text.isBlank()
+    AppCard(contentPadding = 14.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = result.engineName,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!failed && result.engineName == summary.fastestEngine) {
+                    AppBadge(text = "سریع‌ترین", kind = BadgeKind.OK)
+                }
+                if (!failed && result.engineName == summary.mostConfidentEngine) {
+                    AppBadge(text = "بیشترین اطمینان", kind = BadgeKind.BRAND)
+                }
+            }
+
+            if (failed) {
+                Text(
+                    text = result.error ?: "متنی پیدا نشد",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (result.error != null) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    text = OcrText.normalize(result.text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val faMs = com.persianocr.manager.util.Format.faDigits(result.elapsedMs.toString())
+                val confidence = result.confidence?.let {
+                    " · اطمینان ${com.persianocr.manager.util.Format.faDigits(it.toString())}٪"
+                } ?: ""
+                val chars = com.persianocr.manager.util.Format.faDigits(result.text.length.toString())
+                Text(
+                    text = "$faMs میلی‌ثانیه$confidence · $chars نویسه",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onCopy) { Text("کپی") }
+                    TextButton(onClick = onSave) { Text("ذخیره") }
+                }
+            }
+        }
+    }
 }

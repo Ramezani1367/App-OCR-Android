@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  * مدیریت دانلود، نصب و حذف مدل‌ها.
  *
  * مدل‌ها در حافظهٔ خصوصی اپ نگهداری می‌شوند:
- *  - Tesseract:  filesDir/tesseract/tessdata/<fileName>
+ *  - Tesseract:  filesDir/tesseract/<specId>/tessdata/<fileName>  (هر نسخه پوشهٔ جدا دارد)
  *  - ONNX:       filesDir/models/<engineId>/<fileName>
  */
 class ModelManager(private val context: Context) {
@@ -26,13 +26,10 @@ class ModelManager(private val context: Context) {
     private val modelsRoot: File
         get() = File(context.filesDir, "models").apply { mkdirs() }
 
-    private val tessdataDir: File
-        get() = File(context.filesDir, "tesseract/tessdata").apply { mkdirs() }
-
     fun fileFor(id: String): File {
         val spec = ModelCatalog.byId(id) ?: return File(modelsRoot, id)
         return when (spec.kind) {
-            ModelKind.TESSDATA -> File(tessdataDir, spec.fileName)
+            ModelKind.TESSDATA -> File(File(context.filesDir, "tesseract/${spec.id}/tessdata"), spec.fileName)
             ModelKind.ONNX -> File(File(modelsRoot, spec.engineId), spec.fileName)
         }
     }
@@ -58,8 +55,22 @@ class ModelManager(private val context: Context) {
         fileFor(id).delete()
     }
 
-    /** مسیری که Tesseract باید به عنوان datapath بگیرد */
-    fun tesseractDataPath(): String = File(context.filesDir, "tesseract").absolutePath
+    /**
+     * مسیر datapath برای Tesseract با نسخهٔ مشخص.
+     * مدل انگلیسی (eng) در پوشهٔ همین نسخه کپی می‌شود تا هر دو زبان کنار هم باشند.
+     */
+    fun tesseractDataPath(specId: String): String {
+        val root = File(context.filesDir, "tesseract/$specId")
+        val eng = ModelCatalog.byId(ModelCatalog.TESS_FAST_ENG)
+        if (eng != null && isInstalled(eng.id)) {
+            val target = File(root, "tessdata/${eng.fileName}")
+            if (!target.exists()) {
+                target.parentFile?.mkdirs()
+                fileFor(eng.id).copyTo(target, overwrite = true)
+            }
+        }
+        return root.absolutePath
+    }
 
     /**
      * دانلود مدل به‌صورت جریانی با گزارش درصد پیشرفت.

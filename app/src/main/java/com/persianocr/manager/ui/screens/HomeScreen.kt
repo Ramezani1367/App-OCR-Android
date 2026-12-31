@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -59,11 +58,16 @@ fun HomeScreen(vm: OcrViewModel, onOpenSettings: () -> Unit) {
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { vm.loadImage(it) }
     }
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        bitmap?.let { vm.runOcr(it) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pendingCamera = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        if (saved) pendingCamera.value?.let { vm.loadImage(it) }
     }
     val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { vm.loadPdf(it) }
+    }
+    val compareLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { vm.compareUri(it) }
     }
 
     val engineTitle = engineNames[settings.engine]?.first ?: "Ketab OCR"
@@ -130,7 +134,7 @@ fun HomeScreen(vm: OcrViewModel, onOpenSettings: () -> Unit) {
                 label = "دوربین",
                 icon = Icons.Rounded.CameraAlt,
                 modifier = Modifier.weight(1f)
-            ) { cameraLauncher.launch(null) }
+            ) { launchCamera(context, pendingCamera, cameraLauncher) }
             HomeAction(
                 label = "گالری",
                 icon = Icons.Rounded.PhotoLibrary,
@@ -141,6 +145,11 @@ fun HomeScreen(vm: OcrViewModel, onOpenSettings: () -> Unit) {
                 icon = Icons.Rounded.PictureAsPdf,
                 modifier = Modifier.weight(1f)
             ) { pdfLauncher.launch("application/pdf") }
+            HomeAction(
+                label = "مقایسه",
+                icon = Icons.Rounded.Layers,
+                modifier = Modifier.weight(1f)
+            ) { compareLauncher.launch("image/*") }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -212,4 +221,18 @@ private fun HomeAction(
             )
         }
     }
+}
+
+/** عکس کامل دوربین را در فایل کش می‌گیرد تا کیفیت بندانگشتی نداشته باشد */
+private fun launchCamera(
+    context: android.content.Context,
+    pending: androidx.compose.runtime.MutableState<android.net.Uri?>,
+    launcher: androidx.activity.result.ActivityResultLauncher<android.net.Uri>
+) {
+    val file = java.io.File(context.cacheDir, "camera/capture.jpg").apply { parentFile?.mkdirs() }
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        context, context.packageName + ".fileprovider", file
+    )
+    pending.value = uri
+    launcher.launch(uri)
 }

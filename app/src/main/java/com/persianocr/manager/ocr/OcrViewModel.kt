@@ -42,6 +42,7 @@ class OcrViewModel(application: Application) : AndroidViewModel(application) {
 
     /** موتورهایی که در صفحهٔ مقایسه اجرا می‌شوند */
     private val comparisonEngines = listOf("ketab", "khatkhan", "tesseract", "paddle")
+    val comparisonEngineCount: Int get() = comparisonEngines.size
 
     val settings: StateFlow<AppSettings> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
@@ -81,7 +82,9 @@ class OcrViewModel(application: Application) : AndroidViewModel(application) {
     private fun engine(id: String): OcrEngine = engines.getOrPut(id) {
         val app = getApplication<Application>()
         when (id) {
-            "tesseract" -> TesseractEngine(app, modelManager)
+            "tesseract" -> TesseractEngine(app, modelManager) {
+                ModelCatalog.tesseractSpecId(settings.value.tesseractVariant)
+            }
             "paddle" -> PaddleEngine(app, modelManager)
             "khatkhan" -> PaddleEngine(
                 context = app,
@@ -89,8 +92,7 @@ class OcrViewModel(application: Application) : AndroidViewModel(application) {
                 engineId = "khatkhan",
                 label = "Khatkhan",
                 modelId = ModelCatalog.KHATKHAN_REC,
-                dictAsset = "khatkhan_dict.txt",
-                detModelId = ModelCatalog.KHATKHAN_DET
+                dictAsset = "khatkhan_dict.txt"
             )
             else -> KetabEngine(app, modelManager)
         }
@@ -325,6 +327,12 @@ class OcrViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** بستن پنل مقایسه؛ هنگام اجرا بسته نمی‌شود */
+    fun clearComparison() {
+        if (_comparing.value) return
+        _comparison.value = emptyList()
+    }
+
     fun compareSample() {
         runComparison(SampleImage.create(getApplication()))
     }
@@ -411,8 +419,6 @@ class OcrViewModel(application: Application) : AndroidViewModel(application) {
     fun setEngine(id: String) = viewModelScope.launch { settingsRepository.setEngine(id) }
     fun setLanguage(value: String) = viewModelScope.launch { settingsRepository.setLanguage(value) }
     fun setVariant(value: String) = viewModelScope.launch { settingsRepository.setVariant(value) }
-    fun setAutoUpdate(value: Boolean) = viewModelScope.launch { settingsRepository.setAutoUpdate(value) }
-    fun setAutoClean(value: Boolean) = viewModelScope.launch { settingsRepository.setAutoClean(value) }
     fun setTheme(value: String) = viewModelScope.launch { settingsRepository.setTheme(value) }
 
     fun clearResult() {

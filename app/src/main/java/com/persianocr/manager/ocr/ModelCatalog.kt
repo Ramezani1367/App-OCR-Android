@@ -27,10 +27,8 @@ object ModelCatalog {
     const val TESS_STANDARD_FAS = "tess_standard_fas"
     const val TESS_BEST_FAS = "tess_best_fas"
     const val KETAB_READER = "ketab_reader"
-    const val KETAB_LINES = "ketab_lines"
     const val PADDLE_REC = "paddle_rec"
     const val KHATKHAN_REC = "khatkhan_rec"
-    const val KHATKHAN_DET = "khatkhan_det"
 
     val models: List<ModelSpec> = listOf(
         ModelSpec(
@@ -84,22 +82,13 @@ object ModelCatalog {
             description = "مدل اختصاصی فارسیِ چاپی (ONNX)"
         ),
         ModelSpec(
-            id = KETAB_LINES,
-            engineId = "ketab",
-            title = "Ketab OCR — line finder",
-            fileName = "lines.onnx",
-            url = "https://huggingface.co/iw4p/ketab-ocr/resolve/main/book/lines.onnx",
-            sizeBytes = 4_826_590,
-            description = "جدا کردن خطوط از صفحه"
-        ),
-        ModelSpec(
             id = PADDLE_REC,
             engineId = "paddle",
             title = "PaddleOCR — تشخیص عربی/فارسی",
             fileName = "inference.onnx",
             url = "https://huggingface.co/itextresearch/itext-arabic_PP-OCRv5_mobile_rec_infer/resolve/main/inference.onnx",
             sizeBytes = 8_025_038,
-            description = "PP-OCRv5 با فرهنگ نویسهٔ فارسی (داخل اپ باندل شده)"
+            description = "PP-OCRv5 برای خط عربی و فارسی؛ فرهنگ نویسه داخل اپ است"
         ),
         ModelSpec(
             id = KHATKHAN_REC,
@@ -110,16 +99,6 @@ object ModelCatalog {
             sizeBytes = 7_999_915,
             sha256 = "a79a712ff9543d36e725a4ca01165cd6b5180f03ba8391a7aa7578e4f3072728",
             description = "خواندن خط‌به‌خط متن چاپی؛ دیکشنری داخل اپ"
-        ),
-        ModelSpec(
-            id = KHATKHAN_DET,
-            engineId = "khatkhan",
-            title = "Khatkhan — تشخیص خط (PP-OCRv6)",
-            fileName = "det.onnx",
-            url = "https://huggingface.co/RezaRoustaei/khatkhan/resolve/470f3b989561da06df1c714be7e73b0054ce2355/det/inference.onnx",
-            sizeBytes = 9_880_512,
-            sha256 = "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
-            description = "یافتن خطوط متن در صفحه؛ دقیق‌تر برای کتاب و روزنامه"
         )
     )
 
@@ -128,6 +107,13 @@ object ModelCatalog {
     fun byId(id: String): ModelSpec? = byId[id]
 
     fun forEngine(engineId: String): List<ModelSpec> = models.filter { it.engineId == engineId }
+
+    /** شناسهٔ مدل Tesseract فارسی متناسب با نسخهٔ انتخاب‌شده در تنظیمات */
+    fun tesseractSpecId(variant: String): String = when (variant) {
+        "standard" -> TESS_STANDARD_FAS
+        "best" -> TESS_BEST_FAS
+        else -> TESS_FAST_FAS
+    }
 
     /** مجموع حجم مدل‌های نصب‌شده */
     fun totalInstalledBytes(installed: Set<String>): Long =
