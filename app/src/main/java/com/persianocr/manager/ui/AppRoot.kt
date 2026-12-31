@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.persianocr.manager.ocr.OcrResult
 import com.persianocr.manager.ocr.OcrViewModel
 import com.persianocr.manager.ui.screens.HomeScreen
+import com.persianocr.manager.util.OcrText
 import com.persianocr.manager.ui.screens.ModelsScreen
 import com.persianocr.manager.ui.screens.SettingsScreen
 import com.persianocr.manager.ui.theme.PersianOcrTheme
@@ -186,7 +187,7 @@ private fun ResultOverlay(result: OcrResult, onDismiss: () -> Unit) {
                 Text("متن استخراج‌شده", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = result.text.ifEmpty { "متنی یافت نشد" },
+                    text = OcrText.normalize(result.text).ifEmpty { "متنی یافت نشد" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -208,10 +209,10 @@ private fun ResultOverlay(result: OcrResult, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { clipboard.setText(AnnotatedString(result.text)) }) {
+                    Button(onClick = { clipboard.setText(AnnotatedString(OcrText.forShare(result.text))) }) {
                         Text("کپی متن")
                     }
-                    OutlinedButton(onClick = { shareText(context, result.text) }) {
+                    OutlinedButton(onClick = { shareText(context, OcrText.forShare(result.text)) }) {
                         Text("اشتراک")
                     }
                     TextButton(onClick = onDismiss) {

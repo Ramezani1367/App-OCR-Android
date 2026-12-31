@@ -37,6 +37,19 @@ class ModelManager(private val context: Context) {
         }
     }
 
+    private val usagePrefs by lazy {
+        context.getSharedPreferences("model_usage", Context.MODE_PRIVATE)
+    }
+
+    /** ثبت زمان آخرین استفاده از یک موتور */
+    fun markEngineUsed(engineId: String) {
+        usagePrefs.edit().putLong(engineId, System.currentTimeMillis()).apply()
+    }
+
+    /** زمان آخرین استفاده از موتور (میلی‌ثانیه)، یا null اگر هرگز استفاده نشده */
+    fun engineLastUsed(engineId: String): Long? =
+        if (usagePrefs.contains(engineId)) usagePrefs.getLong(engineId, 0L) else null
+
     fun isInstalled(id: String): Boolean = fileFor(id).exists()
 
     fun installedIds(): Set<String> = ModelCatalog.models.filter { isInstalled(it.id) }.map { it.id }.toSet()

@@ -29,6 +29,8 @@ object ModelCatalog {
     const val KETAB_READER = "ketab_reader"
     const val KETAB_LINES = "ketab_lines"
     const val PADDLE_REC = "paddle_rec"
+    const val KHATKHAN_REC = "khatkhan_rec"
+    const val KHATKHAN_DET = "khatkhan_det"
 
     val models: List<ModelSpec> = listOf(
         ModelSpec(
@@ -76,8 +78,9 @@ object ModelCatalog {
             engineId = "ketab",
             title = "Ketab OCR — reader v10",
             fileName = "v10.onnx",
-            url = "https://huggingface.co/iw4p/ketab-ocr/resolve/main/models/v10.onnx",
+            url = "https://huggingface.co/iw4p/ketab-ocr/resolve/v1.8.1/models/v10.onnx",
             sizeBytes = 23_339_550,
+            sha256 = "98208e30cc78d10baa4db833f6152904b70ff36d9690fb96dc310ae23e15d144",
             description = "مدل اختصاصی فارسیِ چاپی (ONNX)"
         ),
         ModelSpec(
@@ -97,6 +100,26 @@ object ModelCatalog {
             url = "https://huggingface.co/itextresearch/itext-arabic_PP-OCRv5_mobile_rec_infer/resolve/main/inference.onnx",
             sizeBytes = 8_025_038,
             description = "PP-OCRv5 با فرهنگ نویسهٔ فارسی (داخل اپ باندل شده)"
+        ),
+        ModelSpec(
+            id = KHATKHAN_REC,
+            engineId = "khatkhan",
+            title = "Khatkhan — خط چاپی فارسی",
+            fileName = "rec.onnx",
+            url = "https://huggingface.co/RezaRoustaei/khatkhan/resolve/470f3b989561da06df1c714be7e73b0054ce2355/rec.onnx",
+            sizeBytes = 7_999_915,
+            sha256 = "a79a712ff9543d36e725a4ca01165cd6b5180f03ba8391a7aa7578e4f3072728",
+            description = "خواندن خط‌به‌خط متن چاپی؛ دیکشنری داخل اپ"
+        ),
+        ModelSpec(
+            id = KHATKHAN_DET,
+            engineId = "khatkhan",
+            title = "Khatkhan — تشخیص خط (PP-OCRv6)",
+            fileName = "det.onnx",
+            url = "https://huggingface.co/RezaRoustaei/khatkhan/resolve/470f3b989561da06df1c714be7e73b0054ce2355/det/inference.onnx",
+            sizeBytes = 9_880_512,
+            sha256 = "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
+            description = "یافتن خطوط متن در صفحه؛ دقیق‌تر برای کتاب و روزنامه"
         )
     )
 

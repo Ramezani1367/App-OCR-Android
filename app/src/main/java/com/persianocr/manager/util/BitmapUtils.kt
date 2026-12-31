@@ -53,6 +53,37 @@ object BitmapUtils {
         }
     }
 
+    /** تعداد صفحه‌های PDF */
+    fun pdfPageCount(context: Context, uri: Uri): Int = try {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            PdfRenderer(pfd).use { it.pageCount }
+        } ?: 0
+    } catch (e: Exception) {
+        0
+    }
+
+    /** رندر یک صفحهٔ مشخص از PDF (شروع از ۰) */
+    fun renderPdfPage(context: Context, uri: Uri, index: Int, maxDim: Int = 1600): Bitmap? {
+        return try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    if (index < 0 || index >= renderer.pageCount) return null
+                    renderer.openPage(index).use { page ->
+                        val scale = maxDim.toFloat() / maxOf(page.width, page.height).coerceAtLeast(1)
+                        val width = (page.width * scale).toInt().coerceAtLeast(1)
+                        val height = (page.height * scale).toInt().coerceAtLeast(1)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmap
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** تبدیل رنگ به مقدار خاکستری ۰ تا ۱ */
     fun grayOf(pixel: Int): Double {
         val r = (pixel shr 16) and 0xFF

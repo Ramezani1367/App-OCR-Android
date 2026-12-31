@@ -24,22 +24,24 @@ class TesseractEngine(
 
     override fun recognize(bitmap: Bitmap, language: String): OcrResult {
         val start = System.currentTimeMillis()
-        val tess = TessBaseAPI()
+        if (!isReady()) {
+            return OcrSupport.failure(displayName, start, OcrSupport.notInstalled(displayName))
+        }
+
         val lang = when (language) {
             "fa" -> "fas"
             "en" -> "eng"
             else -> "fas+eng"
         }
-        val initialized = try {
-            tess.init(manager.tesseractDataPath(), lang)
-        } catch (e: Throwable) {
-            false
-        }
-        if (!initialized) {
-            tess.recycle()
-            return OcrResult("", null, displayName, 0L)
-        }
+        val tess = TessBaseAPI()
         return try {
+            val initialized = tess.init(manager.tesseractDataPath(), lang)
+            if (!initialized) {
+                return OcrSupport.failure(
+                    displayName, start,
+                    "داده‌های زبان «$lang» برای Tesseract پیدا نشد"
+                )
+            }
             tess.setImage(bitmap)
             val text = tess.getUTF8Text() ?: ""
             val confidence = tess.meanConfidence()
@@ -50,16 +52,12 @@ class TesseractEngine(
                 elapsedMs = System.currentTimeMillis() - start
             )
         } catch (e: Throwable) {
-            OcrResult("", null, displayName, System.currentTimeMillis() - start)
+            OcrSupport.failure(displayName, start, OcrSupport.explain(e))
         } finally {
             try {
                 tess.recycle()
             } catch (_: Exception) {
             }
         }
-    }
-
-    override fun close() {
-        // TessBaseAPI در هر فراخوانی recycle می‌شود؛ چیزی برای بستن باقی نمی‌ماند
     }
 }
